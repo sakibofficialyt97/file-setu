@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ফাইল সেতু</title>
+<meta name="description" content="এক ডিভাইস থেকে আরেক ডিভাইসে সরাসরি ফাইল পাঠান">
+<meta name="theme-color" content="#0b6b4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f1f5f3;--card:#fff;--ink:#11261d;--soft:#566a60;--line:#d3ddd7;--green:#0b6b4a;--on:#fff;--tint:#e2efe8;--red:#b9321f;--amber:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1814;--card:#18231d;--ink:#e7f0eb;--soft:#9db0a6;--line:#2c3b33;--green:#4cc393;--on:#06251a;--tint:#1c3328;--red:#ff8d7a;--amber:#e5b65c}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Bengali","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:620px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+main>*{min-width:0}
+h1{font-size:22px;margin:0;line-height:1.4}
+h2{font-size:16px;margin:0 0 8px;font-weight:600}
+p{margin:0}
+.soft{color:var(--soft);font-size:14px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{border-color:var(--green)}
+.main{background:var(--green);border-color:var(--green);color:var(--on)}
+.quiet{border-color:transparent;background:none;color:var(--green);padding:8px}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* the bridge: two ends, and a span that closes once they are connected */
+.bridge{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:600}
+.span{height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 16px)}
+[data-link=trying] .span{background:repeating-linear-gradient(90deg,var(--amber) 0 8px,transparent 8px 16px);background-size:16px;animation:walk .8s linear infinite}
+[data-link=on] .span{background:var(--green)}
+@keyframes walk{to{background-position:16px 0}}
+@media(prefers-reduced-motion:reduce){[data-link] .span{animation:none}}
+#status{margin-top:8px}
+#hint{margin-top:8px;color:var(--amber);font-size:14px}
+
+#code{font:600 34px/1.3 ui-monospace,Consolas,"Roboto Mono",monospace;letter-spacing:.08em;margin:0 0 12px;user-select:all;overflow-wrap:anywhere}
+input[type=text]{font:600 18px/1.4 ui-monospace,Consolas,"Roboto Mono",monospace;text-transform:uppercase;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 180px;min-width:0}
+input::placeholder{color:var(--soft);font-weight:400}
+form{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;display:grid;gap:10px;justify-items:center}
+.over #drop{border-color:var(--green);background:var(--tint)}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.name{font-weight:600;overflow-wrap:anywhere}
+.info{grid-column:1;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.bad .info{color:var(--red)}
+#list button{grid-column:2;grid-row:1/span 2}
+progress{grid-column:1/-1;width:100%;height:6px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:var(--line);accent-color:var(--green)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--green)}
+progress::-moz-progress-bar{background:var(--green)}
+.warn{border-color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+  <header class="row" style="justify-content:space-between">
+    <h1>ফাইল সেতু</h1>
+    <button id="install" class="quiet" hidden>অ্যাপ ইনস্টল করুন</button>
+  </header>
+
+  <section id="inapp" class="panel warn" hidden>
+    <h2>Chrome-এ খুলুন</h2>
+    <p class="soft">আপনি Messenger বা Facebook-এর ভেতরের ব্রাউজারে আছেন। এখানে ফাইল সেভ হয় না।</p>
+    <p style="margin-top:10px"><a id="openchrome" class="btn main">Chrome-এ খুলুন</a></p>
+  </section>
+
+  <section class="panel" id="link" data-link="off">
+    <div class="bridge"><span id="me">আপনি</span><span class="span" aria-hidden="true"></span><span id="peer">বন্ধু</span></div>
+    <p id="status" class="soft" role="status">শুরু হচ্ছে…</p>
+    <p id="hint" hidden></p>
+  </section>
+
+  <section class="panel" id="invite" hidden>
+    <h2>বন্ধুকে এই লিংক বা কোড দিন</h2>
+    <p id="code"></p>
+    <div class="row">
+      <button id="share" class="main">লিংক পাঠান</button>
+      <button id="copy">লিংক কপি করুন</button>
+      <button id="renew" class="quiet">নতুন কোড</button>
+    </div>
+    <p class="soft" style="margin-top:10px">যার কাছে কোড আছে সে-ই যুক্ত হতে পারবে। শুধু বিশ্বস্ত মানুষকে দিন।</p>
+    <form id="join">
+      <h2><label for="joincode">বন্ধুর কোড আছে?</label></h2>
+      <div class="row"><input type="text" id="joincode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"><button>যুক্ত হোন</button></div>
+      <p id="joinerr" class="soft" role="alert" style="color:var(--red)"></p>
+    </form>
+  </section>
+
+  <section class="panel row" id="guest" hidden style="justify-content:space-between">
+    <p>বন্ধুর কোড: <strong id="guestcode"></strong></p>
+    <button id="leave" class="quiet">সংযোগ ছাড়ুন</button>
+  </section>
+
+  <section id="drop">
+    <button id="pick" class="main">ফাইল বাছাই করুন</button>
+    <p class="soft" id="dropnote">একসাথে অনেক ফাইল নেওয়া যায়। PC-তে ফাইল টেনে এনেও ছাড়তে পারেন।</p>
+    <input type="file" id="files" multiple hidden>
+  </section>
+
+  <ul id="list" aria-label="ফাইলের তালিকা"></ul>
+  <p class="soft">ফাইল পাঠানোর সময় দুজনেরই অ্যাপ খোলা রাখতে হবে। ফাইল কোনো সার্ভারে জমা থাকে না।</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
